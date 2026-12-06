@@ -38,3 +38,42 @@ test('a clean repo passes', () => {
   const r = scan(repoWith({ 'readme.txt': 'hello\n' }));
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
+
+// A Firebase-style browser key, built at run time for the same reason as FAKE_KEY.
+const PUBLIC_KEY = 'AI' + 'za' + 'B'.repeat(35);
+const OTHER_KEY = 'AI' + 'za' + 'C'.repeat(35);
+
+test('a key listed in .secret-scan-allow is ignored', () => {
+  const r = scan(repoWith({
+    'apphosting.yaml': `value: "${PUBLIC_KEY}"\n`,
+    '.secret-scan-allow': `# Firebase web API key, public by design\n${PUBLIC_KEY}\n`,
+  }));
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('a different key still fails when another key is allowed', () => {
+  const r = scan(repoWith({
+    'apphosting.yaml': `value: "${PUBLIC_KEY}"\nother: "${OTHER_KEY}"\n`,
+    '.secret-scan-allow': `${PUBLIC_KEY}\n`,
+  }));
+  assert.equal(r.status, 1);
+  assert.ok(r.stdout.includes(OTHER_KEY), r.stdout);
+  assert.ok(!r.stdout.includes(`value: "${PUBLIC_KEY}"`), r.stdout);
+});
+
+test('a short allow entry such as the key prefix switches nothing off', () => {
+  const r = scan(repoWith({
+    'apphosting.yaml': `value: "${PUBLIC_KEY}"\n`,
+    '.secret-scan-allow': 'AI' + 'za' + '\n',
+  }));
+  assert.equal(r.status, 1);
+  assert.ok(r.stdout.includes('shorter than 30 characters'), r.stdout);
+});
+
+test('a live key is still caught when an allow file exists', () => {
+  const r = scan(repoWith({
+    'config.txt': `STRIPE=${FAKE_KEY}\n`,
+    '.secret-scan-allow': `${PUBLIC_KEY}\n`,
+  }));
+  assert.equal(r.status, 1);
+});

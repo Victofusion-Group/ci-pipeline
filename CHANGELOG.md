@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0
+
+* Secret scan: a project may list exact public values (such as the Firebase web API key in `apphosting*.yaml`) in `.secret-scan-allow` at its root. Only lines containing a listed value are skipped; entries under 30 characters are ignored; projects without the file are scanned exactly as before.
+
 ## Unreleased
 
 First release, to be tagged v1.
